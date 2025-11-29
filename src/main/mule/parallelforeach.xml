@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="a168dd4c-2824-46c8-a413-fcb2164afa45" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<flow name="myflow" doc:id="6c996351-9348-4dc7-a116-79ec2cd0f988" >
+		<http:listener doc:name="Listener" doc:id="8ecb1201-3b7b-432b-bab6-2d34e677ae80" config-ref="HTTP_Listener_config" path="/parallelforeach"/>
+		<parallel-foreach doc:name="Parallel For Each" doc:id="05df1167-f93a-4819-9c52-5c1f59022048" collection='#[["apple","banana","orange"]]'>
+			<set-payload value='#[payload ++ "result"]' doc:name="Set Payload" doc:id="1c45f433-0e9f-44e6-aea3-dcb86786178e" />
+		</parallel-foreach>
+		<ee:transform doc:name="Transform Message" doc:id="d46a401c-4c78-4cd1-a2b8-64fa7654a045" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</flow>
+	<flow name="parallelforeachFlow" doc:id="81d2a458-3419-493b-9175-14baa0e607ed" >
+		<http:listener doc:name="myflow1" doc:id="a87a1615-a846-47e2-8ef5-32baf3a70da8" config-ref="HTTP_Listener_config" path="/variableparallelforeach"/>
+		<set-variable value="var1" doc:name="var1" doc:id="d5cfb5c6-aa32-4130-b826-7ce4bfc94c5b" variableName="var1"/>
+		<set-variable value="var2" doc:name="var2" doc:id="80d04173-bc56-4a2d-8870-fef7f1773585" variableName="var2" />
+		<ee:transform doc:name="Transform Message" doc:id="a7bcd5f9-8ab8-42ae-9a90-bf4116385e4c" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+vars.var1 ++ vars.var2]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<!-- [STUDIO:"Logger"]<logger level="INFO" doc:name="Logger" doc:id="5d9ced56-0cab-4426-af1f-244ebe0884f3" message="#[output application/json&#10;&#45;&#45;-&#10;vars.var1 ++ vars.var2&#93;"/> [STUDIO] -->
+		<parallel-foreach doc:name="Parallel For Each" doc:id="5482c335-29b0-46ad-82b5-4f7d6583a5fc" collection='#[["apple","banana","orange"]]'>
+			<choice doc:name="Choice" doc:id="604fbddc-8da7-4dae-b5e1-accc4369a36f">
+			<when expression='#[payload == "apple"]'>
+					<set-variable value="newval" doc:name="var2" doc:id="86c4f064-16e2-4e61-ba42-0cde83dc628a" variableName="var2" />
+					<set-variable value="appleval" doc:name="var3" doc:id="cc4667fa-db7a-4961-834f-b028c9e8aeb3" variableName="var3" />
+					<logger level="INFO" doc:name="Logger" doc:id="fdb902f9-f7e8-4a09-a129-8ba80a49b388" message="#[vars.var3]"/>
+			</when>
+				<when expression='#[payload == "banana"]'>
+					<set-variable value="bananaval" doc:name="var3" doc:id="c51e0b73-9b2c-4a70-a441-4c0983ce2a05" variableName="var3"/>
+					<logger level="INFO" doc:name="Logger" doc:id="960e2e6a-4b8e-423a-bcc8-eddb6db2d493" message="#[vars.var3]" />
+				</when>
+				<otherwise >
+					<set-variable value="otherval" doc:name="var3" doc:id="3221a564-ec46-41b1-82c0-5d267d53fab0" variableName="var3" />
+					<set-variable value="orangeval" doc:name="var4" doc:id="8c5bbf24-8a99-4fa2-a320-18d6356052a1" variableName="var4" />
+					<logger level="INFO" doc:name="Logger" doc:id="203c3cb0-5116-4370-b30d-d7fe5fa895e4" message="#[vars.var4]" />
+				</otherwise>
+		</choice>
+		</parallel-foreach>
+		<ee:transform doc:name="Transform Message" doc:id="66fe5a2c-e519-4641-ae59-6a69ea8ee232">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload.payload]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+	</flow>
+</mule>
